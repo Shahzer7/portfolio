@@ -13,3 +13,5 @@ dialog{border:1px solid var(--line);border-radius:8px;background:var(--paper);co
 @media(prefers-reduced-motion:no-preference){.hero h1{animation:arrive .65s both}.hero-bottom{animation:arrive .75s .08s both}.hero-art{animation:arrive .8s .15s both}.reveal{animation:arrive .5s both}@keyframes arrive{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 @media(max-width:650px){.roomie-phone{top:255px;left:48%;width:190px}.roomie-type{top:160px;max-width:270px}.roomie-label{bottom:28px;max-width:115px}.tripoo-phone{top:192px}.browser-preview{top:253px}.navora-copy small{display:block;max-width:240px}}
+.steady-visual{background:#dfd6ef;color:#48395f}.steady-copy{position:absolute;top:105px;left:30px;font-size:32px;line-height:1.1;letter-spacing:-.04em;z-index:2}.steady-phone{width:235px;top:165px;left:45%;border:5px solid #f9f5ff;border-radius:27px;transform:rotate(10deg)}
+@media(max-width:650px){.steady-copy{top:92px;font-size:30px}.steady-phone{top:193px;left:44%;width:210px}}
