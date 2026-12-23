@@ -11,3 +11,11 @@ Some projects are prototypes or in development. Check current product pages for 
 The dark edition includes six featured projects and twelve compact project entries. Earlier projects with limited documentation are labeled as concepts or prototypes. Tripzy and Wayfarer are previous Tripoo identities and are not duplicated as separate products. Tutorial and profile repositories are excluded.
 
 Visual update uses original project assets for ten projects. Eight original app icons plus Navora's mark are available. Dust Trail has a screenshot but no standalone icon was located. Eight earlier projects have no verified screenshots or branding in the available files and retain text-only entries. The Navora screenshot was captured from the live public site. No private user records or tender data were published. Dribbble portfolio reference informed spacing and project presentation without copying designers' assets.
+
+## Design and privacy update
+
+Reference collections were [Semplice](https://www.semplice.com/showcase), [Framer portfolios](https://www.framer.com/marketplace/templates/categories/portfolio/) and [Dribbble](https://dribbble.com/search/portfolio-website). The implementation uses original project materials and custom CSS. No third-party template files or tracking scripts are included.
+
+All 18 projects share category filters and local search. A project opens at a direct URL such as #project=navora. Panels support next/previous buttons, arrow keys and Escape, with focus returned to the source button. Reduced Motion disables animated transitions. Fonts, scripts and images load locally. A Content Security Policy blocks outbound network connections from scripts. GitHub Pages hosting remains subject to GitHub's privacy terms.
+
+Verification covered all 18 project panels, category totals, search and empty states, direct links, mobile widths of 320/390/768 pixels, image decoding, browser console errors, reduced motion, cookies, browser storage and request destinations. A separate scan checked for personal email addresses, local file paths, credential patterns, private file types and image metadata. No findings were detected. These are scoped checks, rather than a guarantee against every possible disclosure.

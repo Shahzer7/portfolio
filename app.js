@@ -21,34 +21,100 @@ document.querySelectorAll('.project-info h3 button').forEach(button=>{
  if(!icon)return;
  const img=new Image(32,32);img.alt='';img.src='assets/'+(icon.endsWith('.svg')?icon:icon+'-icon.webp');button.prepend(img);
 });
+
 const dialog=document.querySelector('#project-dialog'),body=document.querySelector('#dialog-body');
-let returnFocus;
-document.querySelectorAll('[data-project]').forEach(button=>button.addEventListener('click',()=>{
- const p=projects[button.dataset.project];returnFocus=button;body.replaceChildren();
- function add(tag,text){const el=document.createElement(tag);el.textContent=text;body.append(el);return el}
- if(p.icon){const icon=add('img','');icon.className='dialog-icon';icon.width=56;icon.height=56;icon.alt='';icon.src='assets/'+(p.icon.endsWith('.svg')?p.icon:p.icon+'-icon.webp')}
- add('span',p.type).className='detail-status';add('h2',p.name).id='dialog-title';add('p',p.summary);add('p',p.focus).className='detail-status';
+const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const entries=Object.keys(projects),search=document.querySelector('#project-search');
+const cards=[...document.querySelectorAll('.project,.extra-card,.archive-row')];
+let returnFocus,activeProject,activeFilter='all',beforeProjectHash='';
+const category=p=>p.type.toLowerCase().startsWith('ios')?'ios':p.type.toLowerCase().startsWith('web')?'web':'other';
+function visibleProjects(){return entries.filter(id=>{
+ const p=projects[id],query=search.value.toLowerCase().trim();
+ return (activeFilter==='all'||category(p)===activeFilter)&&(!query||[p.name,p.type,p.summary,p.focus].join(' ').toLowerCase().includes(query));
+})}
+function filterProjects(){
+ const visible=visibleProjects(),ids=new Set(visible);
+ document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===activeFilter)));
+ for(const card of cards){
+  const id=card.matches('.project')?card.id:card.dataset.project;
+  card.hidden=!ids.has(id);
+ }
+ const featured=visible.filter(id=>document.querySelector('.project#'+id));
+ const indexed=visible.filter(id=>!document.querySelector('.project#'+id));
+ document.querySelector('.projects').hidden=!featured.length;
+ document.querySelector('#all-projects').hidden=!indexed.length;
+ document.querySelector('#empty-results').hidden=!!visible.length;
+ document.querySelector('#filter-status').textContent=visible.length+' of '+entries.length+' projects';
+ if(!reduceMotion())document.querySelector('.projects').animate([{opacity:.45},{opacity:1}],{duration:220});
+}
+function openProject(id,trigger,writeHistory=true){
+ const p=projects[id];if(!p)return;
+ if(!dialog.open){beforeProjectHash=location.hash;returnFocus=trigger||document.querySelector('[data-project="'+id+'"]')}
+ activeProject=id;body.replaceChildren();
+ const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;body.append(el);return el};
+ if(p.icon){const img=add('img','');img.className='dialog-icon';img.width=56;img.height=56;img.alt='';img.src='assets/'+(p.icon.endsWith('.svg')?p.icon:p.icon+'-icon.webp')}
+ add('span',p.type).className='detail-status';
+ add('h2',p.name).id='dialog-title';
+ add('p',p.summary);add('p',p.focus).className='detail-status';
  for(const [label,url] of p.links||[]){const a=add('a',label+' ↗');a.href=url;a.className='detail-link'}
  if(p.image){const img=add('img','');img.className='project-shot';img.src='assets/'+p.image+'.webp';img.alt=p.name+' project preview'}
  else add('p','Preview not available.').className='caption';
- if(p.caption)add('p',p.caption).className='caption';dialog.showModal();
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)body.animate([{opacity:.25,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:240,easing:'ease-out'});
-}));
+ if(p.caption)add('p',p.caption).className='caption';
+ const visible=visibleProjects(),sequence=visible.includes(id)?visible:entries;
+ document.querySelector('#project-position').textContent=(sequence.indexOf(id)+1)+' / '+sequence.length;
+ if(writeHistory){
+  const url=new URL(location.href);url.hash='project='+id;
+  history[dialog.open?'replaceState':'pushState'](null,'',url);
+ }
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+ if(!reduceMotion())body.animate([{opacity:.3,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:240,easing:'ease-out'});
+}
+function step(direction){
+ const visible=visibleProjects(),sequence=visible.includes(activeProject)?visible:entries;
+ openProject(sequence[(sequence.indexOf(activeProject)+direction+sequence.length)%sequence.length]);
+}
+document.querySelectorAll('[data-project]').forEach(button=>button.addEventListener('click',()=>openProject(button.dataset.project,button)));
 document.querySelector('.close').addEventListener('click',()=>dialog.close());
-dialog.addEventListener('close',()=>returnFocus?.focus({preventScroll:true}));
-dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
-document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{
- const filter=button.dataset.filter;
- document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
- let count=0;
- document.querySelectorAll('.project').forEach(p=>{p.hidden=filter!=='all'&&p.dataset.type!==filter;if(!p.hidden)count++});
- document.querySelector('#filter-status').textContent=count+' projects';
-}));
-
-// Content stays readable when motion is disabled or observation is unavailable.
-if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
- const observer=new IntersectionObserver(entries=>{
-  for(const entry of entries)if(entry.isIntersecting){entry.target.classList.add('arrived');observer.unobserve(entry.target)}
+dialog.addEventListener('close',()=>{
+ if(location.hash.startsWith('#project=')){
+  const url=new URL(location.href);url.hash=beforeProjectHash;history.replaceState(null,'',url);
+ }
+ returnFocus?.focus({preventScroll:true});
+});
+dialog.addEventListener('click',e=>{
+ if(e.target!==dialog)return;
+ const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+});
+document.querySelector('#previous-project').addEventListener('click',()=>step(-1));
+document.querySelector('#next-project').addEventListener('click',()=>step(1));
+dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}});
+document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{activeFilter=button.dataset.filter;filterProjects()}));
+search.addEventListener('input',filterProjects);
+document.querySelector('#clear-filters').addEventListener('click',()=>{activeFilter='all';search.value='';filterProjects();search.focus()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!dialog.open&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){
+  e.preventDefault();search.focus();
+ }
+});
+function restoreProject(){
+ const match=location.hash.match(/^#project=([a-z]+)$/);
+ if(match&&projects[match[1]])openProject(match[1],null,false);
+ else if(dialog.open)dialog.close();
+}
+addEventListener('popstate',restoreProject);
+addEventListener('hashchange',restoreProject);
+for(const button of document.querySelectorAll('[data-filter]')){
+ const count=entries.filter(id=>button.dataset.filter==='all'||category(projects[id])===button.dataset.filter).length;
+ button.querySelector('span').textContent=String(count).padStart(2,'0');
+}
+filterProjects();restoreProject();
+if('IntersectionObserver' in window){
+ const observer=new IntersectionObserver(changes=>{
+  for(const entry of changes)if(entry.isIntersecting){
+   if(!reduceMotion())entry.target.classList.add('arrived');
+   observer.unobserve(entry.target);
+  }
  },{threshold:.08});
  document.querySelectorAll('.project,.extra-card,.about,.archive-list').forEach(el=>observer.observe(el));
 }
